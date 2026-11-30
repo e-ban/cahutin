@@ -503,6 +503,41 @@ const scenes = {
     await clickText(".top button", "Imprimer");
     await sleep(800);
   },
+  // Tableaux (0.21) : l'emploi du temps « Notre semaine », une case choisie, le « + » au-dessus d'un trait et son repère.
+  async "nouv-tableau"() {
+    await s.size(1440, 888);
+    await open("semaine");
+    await run(`
+      const e = window.__editor;
+      const t = e.page.elements.find((x) => x.kind.type === "Table");
+      const at = (col, row) => t.kind.cells.find((c) => c.col === col && c.row === row).element_id;
+      e.insideGroup = [t.group];
+      e.selection = [at(0, 3)];
+    `);
+    await sleep(1000);
+    // Le pointeur juste au-dessus du trait entre Mardi et Jeudi : le « + » paraît, avec la poignée de la colonne.
+    await s.js(`
+      const t = window.__editor.page.elements.find((x) => x.kind.type === "Table");
+      const r = document.querySelector('[data-id="' + t.id + '"]').getBoundingClientRect();
+      const k = t.kind, total = k.cols.reduce((a, b) => a + b, 0);
+      const x = r.left + (r.width * (k.cols[0] + k.cols[1] + k.cols[2])) / total;
+      window.dispatchEvent(new PointerEvent("pointermove", { clientX: x - 3, clientY: r.top - 12 }));
+    `);
+    await sleep(800);
+  },
+  // Plusieurs cases choisies ensemble (les ateliers) : teintées, et « Fusionner » dans la barre du tableau.
+  async "nouv-tableau-cases"() {
+    await s.size(1440, 888);
+    await open("semaine");
+    await run(`
+      const e = window.__editor;
+      const t = e.page.elements.find((x) => x.kind.type === "Table");
+      const at = (col, row) => t.kind.cells.find((c) => c.col === col && c.row === row).element_id;
+      e.insideGroup = [t.group];
+      e.selection = [1, 2, 3, 4].map((col) => at(col, 3));
+    `);
+    await sleep(1200);
+  },
   async "barre-du-bas"() {
     await s.size(1440, 900);
     await open("ferme");

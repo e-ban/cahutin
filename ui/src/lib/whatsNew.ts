@@ -19,6 +19,25 @@ export interface Release {
 /** De la plus récente à la plus ancienne. */
 export const RELEASES: Release[] = [
   {
+    version: "0.21",
+    items: [
+      {
+        title: "Des colonnes de la taille voulue",
+        text: "Glissez un trait d'un tableau : les deux colonnes (ou lignes) qui le bordent changent de taille, le tableau garde la sienne. « Colonnes égales » et « Lignes égales », dans la barre sous le tableau, remettent tout d'aplomb. Au survol, une poignée au-dessus d'une colonne la choisit en entier, et un « + » au-dessus d'un trait en ajoute une à cet endroit.",
+        image: "/nouveautes/0.21/tableau.webp",
+      },
+      {
+        title: "Plusieurs cases d'un coup",
+        text: "Glissez d'une case à l'autre pour en choisir plusieurs : un fond, une police ou une taille s'appliquent à toutes, « Fusionner » les réunit, Suppr les vide. Maj+clic étend le choix jusqu'à la case cliquée.",
+        image: "/nouveautes/0.21/tableau-cases.webp",
+      },
+      {
+        title: "Un tableau, un seul objet",
+        text: "Un clic dans une case la choisit tout de suite, même à côté de son pictogramme ; double-cliquez pour écrire. La poignée du coin, en haut à gauche, choisit tout le tableau ou le déplace. Un tableau ne se dissocie plus en formes. La barre du tableau se pose sous lui et ne passe plus sous la barre du texte ; avec la préférence « icônes seules », elle aussi ne montre que ses icônes.",
+      },
+    ],
+  },
+  {
     version: "0.20",
     items: [
       {

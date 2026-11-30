@@ -39,9 +39,9 @@ test("each novelty has a title, a text, its own screenshot on disk if any, and n
   expect(new Set(images).size).toBe(images.length);
 });
 
-test("version 0.20 opens with chapters", () => {
-  expect(WHATS_NEW.version).toBe("0.20");
-  expect(WHATS_NEW.items[0].image).toBe("/nouveautes/0.20/chapitres.webp");
+test("version 0.21 opens with table column sizes", () => {
+  expect(WHATS_NEW.version).toBe("0.21");
+  expect(WHATS_NEW.items[0].image).toBe("/nouveautes/0.21/tableau.webp");
 });
 
 // L'état de l'enregistrement se voit au point du bouton « Enregistrer » : plus rien ne s'affiche près du titre. La

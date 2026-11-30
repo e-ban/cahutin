@@ -1,6 +1,14 @@
 # Journal des versions
 
 
+## 0.21.0
+
+- Tableaux, tailles des colonnes et des lignes : glisser un trait intérieur change la taille des deux colonnes (ou lignes) qui le bordent, le tableau garde la sienne ; une case ne descend pas sous 5 mm, deux voisines presque égales le deviennent, et Ctrl+Z annule le geste d'un coup. « Colonnes égales » et « Lignes égales », dans la barre du tableau, égalisent les colonnes choisies (toutes, si une seule l'est). Les nouvelles colonnes prennent la taille de celle qu'on a choisie.
+- Tableaux, plusieurs cases : glisser d'une case à l'autre (ou Maj+clic) choisit le rectangle de cases qui va de l'une à l'autre, teinté ; un fond, une police, une taille ou un alignement s'appliquent à toutes, « Fusionner » les réunit, Suppr les vide sans toucher à la grille, et la barre retire d'un coup les lignes ou colonnes choisies.
+- Tableaux, un seul objet : un clic dans une case la choisit tout de suite, même à côté du pictogramme d'une case fusionnée ; la poignée du coin haut gauche choisit tout le tableau, ou le déplace si on la glisse ; Échap remonte de la case au tableau. Un tableau ne se dissocie plus en formes (« Dissocier » n'est plus proposé pour un tableau), et Dupliquer ou Grouper ne s'appliquent plus à des cases.
+- Tableaux, poignées : au survol d'une colonne (d'une ligne), une poignée paraît au-dessus (à gauche) et la choisit en entier ; au-dessus d'un trait, un seul « + » ajoute une colonne (une ligne) à cet endroit, avec un repère en pointillé.
+- Barre du tableau : posée sous le tableau, elle ne cache plus les cases voisines, et la barre du texte ne la recouvre jamais. Chaque outil a son icône ; elle suit la préférence « icônes seules » de la barre principale, le nom de l'outil paraissant au survol, et passe d'elle-même en icônes quand elle ne tient pas sur une ligne.
+
 ## 0.20.0
 
 - Chapitres : un long carnet (cahier de vie) se range en chapitres, chacun avec un nom et une couleur. Pour en commencer un : clic droit sur une miniature de la bande des pages, « Commencer un chapitre à cette page », puis tapez son nom ; ou Réglages de la page (sans rien de sélectionné) > Chapitre. Dans la bande, un onglet de couleur devant chaque chapitre : seul le chapitre de la page affichée montre ses pages, les autres sont repliés sur leur onglet, qui y mène d'un clic. Un chapitre change de place avec toutes ses pages (« Avant le chapitre précédent », « Après le chapitre suivant ») ; le champ du numéro de page mène aussi à un chapitre par son nom. Un autre carnet importé avec ses chapitres arrive à la fin du chapitre en cours, sans le couper en deux. Un carnet avec des chapitres s'ouvre seulement dans cette version de Cahutin ou une plus récente.

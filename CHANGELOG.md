@@ -8,6 +8,7 @@
 - Tableaux, un seul objet : un clic dans une case la choisit tout de suite, même à côté du pictogramme d'une case fusionnée ; la poignée du coin haut gauche choisit tout le tableau, ou le déplace si on la glisse ; Échap remonte de la case au tableau. Un tableau ne se dissocie plus en formes (« Dissocier » n'est plus proposé pour un tableau), et Dupliquer ou Grouper ne s'appliquent plus à des cases.
 - Tableaux, poignées : au survol d'une colonne (d'une ligne), une poignée paraît au-dessus (à gauche) et la choisit en entier ; au-dessus d'un trait, un seul « + » ajoute une colonne (une ligne) à cet endroit, avec un repère en pointillé.
 - Barre du tableau : posée sous le tableau, elle ne cache plus les cases voisines, et la barre du texte ne la recouvre jamais. Chaque outil a son icône ; elle suit la préférence « icônes seules » de la barre principale, le nom de l'outil paraissant au survol, et passe d'elle-même en icônes quand elle ne tient pas sur une ligne.
+- Sécurité : la bibliothèque cookie (apportée par Tauri) passe en 0.18.3, qui corrige la répétition possible des nonces des cookies chiffrés dans un processus qui se dédouble (RUSTSEC-2026-0594) ; Cahutin n'utilise pas de cookies chiffrés.
 
 ## 0.20.0
 

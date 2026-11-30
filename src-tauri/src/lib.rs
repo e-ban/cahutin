@@ -170,7 +170,6 @@ pub fn run() {
             commands::table_merge,
             commands::table_split,
             commands::table_set_cell,
-            commands::table_dissolve,
             commands::grid_split,
             commands::grid_set_kind,
             commands::grid_liberate,

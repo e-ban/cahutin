@@ -10,8 +10,11 @@ import { elementAssets, usedAssetIds } from "./photoLibrary";
 import { ask } from "./ask";
 import { fr } from "./i18n/fr";
 import { textFrame } from "./elementEdit";
-import { tableDissolve, tableSetCell } from "./api";
+import { tableSetCell } from "./api";
 import { clearTextCell, inTableGroup, isTableCell } from "./table";
+
+/** Seulement des cases de tableau : elles restent à leur place dans la grille (ni copie, ni groupe, ni ordre). */
+const onlyCells = (ids: string[]) => ids.length > 0 && ids.every((id) => isTableCell(editor.page, id));
 import type { AssetMeta, Background, Element, Frame, Page } from "./types";
 
 let clipboard: Element[] = [];
@@ -58,14 +61,14 @@ export function paste() {
 }
 
 export function duplicateSelection() {
-  if (editor.selection.length === 0) return;
+  if (editor.selection.length === 0 || onlyCells(editor.selection)) return;
   const { page, ids } = duplicateElements(editor.page, selected());
   editor.updatePage(() => page);
   editor.selection = ids;
 }
 
 export function bringSelection(where: "front" | "back" | "forward" | "backward") {
-  if (!editor.selection.length) return;
+  if (!editor.selection.length || onlyCells(editor.selection)) return;
   if (where === "front" || where === "back") editor.updatePage((p) => reorder(p, editor.selection, where));
   // Déjà tout devant ou tout derrière : rien ne bouge, et pas d'étape d'annulation vide.
   else if (canBringSelection(where)) editor.updatePage((p) => reorderStep(p, editor.selection, where, editor.inside));
@@ -93,11 +96,17 @@ export function toggleLockSelection() {
  *  sa ligne ou sa colonne. */
 export function deleteSelection() {
   const ids = selected();
-  const cell = ids.length === 1 && isTableCell(editor.page, ids[0]) ? editor.page.elements.find((e) => e.id === ids[0]) : undefined;
-  if (cell) {
-    if (cell.locked) return;
-    if (cell.kind.type === "Text") editor.updatePage((p) => clearTextCell(p, cell.id));
-    else runOnPage((p) => tableSetCell(p, cell.id, "Text"));
+  if (onlyCells(ids)) {
+    const cells = editor.page.elements.filter((e) => ids.includes(e.id) && !e.locked);
+    const texts = cells.filter((e) => e.kind.type === "Text").map((e) => e.id);
+    const others = cells.filter((e) => e.kind.type !== "Text").map((e) => e.id);
+    if (others.length) {
+      runOnPage(async (p) => {
+        p = texts.reduce(clearTextCell, p);
+        for (const id of others) p = await tableSetCell(p, id, "Text");
+        return p;
+      });
+    } else if (texts.length) editor.updatePage((p) => texts.reduce(clearTextCell, p));
     return;
   }
   const next = removeElements(editor.page, ids, editor.templateMode);
@@ -149,6 +158,7 @@ export function mirrorSelection(axis: "h" | "v") {
 
 /** Grouper la sélection (Ctrl+G) : un seul pas d'annulation. */
 export function groupSelection() {
+  if (onlyCells(editor.selection)) return;
   const { page, group } = groupElements(editor.page, editor.selection, editor.inside);
   if (!group) return;
   editor.updatePage(() => page);
@@ -156,24 +166,11 @@ export function groupSelection() {
   editor.selection = page.elements.filter((e) => pathOf(e).includes(group)).map((e) => e.id);
 }
 
-/** Dissocier (Ctrl+Maj+G) : les éléments restent sélectionnés. */
+/** Dissocier (Ctrl+Maj+G) : les éléments restent sélectionnés. Un tableau ne se dissocie pas : c'est un seul
+ *  objet, pas un groupe de formes. */
 export function ungroupSelection() {
-  if (!editor.page.elements.some((e) => editor.selection.includes(e.id) && e.group)) return;
-  // Un tableau dissocié rend ses cases et ses traits, devenus des formes « trait » ; les autres groupes de
-  // la sélection sont dissous comme d'habitude.
-  const ids = selected();
-  const tables = editor.page.elements.filter((e) => e.kind.type === "Table" && expandSelection(editor.page, ids).includes(e.id));
-  if (tables.length) {
-    const groups = new Set(tables.map((t) => t.group));
-    const others = ids.filter((id) => !inTableGroup(editor.page, id));
-    runOnPage(async (p) => {
-      for (const t of tables) p = await tableDissolve(p, t.id);
-      return ungroup(p, others);
-    }).then(() => {
-      editor.selection = editor.page.elements.filter((e) => ids.includes(e.id) || (e.group && groups.has(e.group))).map((e) => e.id);
-    });
-    return;
-  }
+  const ids = selected().filter((id) => !inTableGroup(editor.page, id));
+  if (!editor.page.elements.some((e) => ids.includes(e.id) && e.group)) return;
   const inside = editor.inside;
   editor.updatePage((p) => ungroup(p, ids, inside));
   editor.selection = ids;

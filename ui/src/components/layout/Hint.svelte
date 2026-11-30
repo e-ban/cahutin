@@ -4,7 +4,7 @@
   import { untrack } from "svelte";
   import { editor } from "../../lib/docStore.svelte";
   import { firstHint, hints, type HintId } from "../../lib/hints.svelte";
-  import { selectedTable } from "../../lib/table";
+  import { activeTable } from "../../lib/table";
   import { fr } from "../../lib/i18n/fr";
   import { tour } from "../../lib/tour.svelte";
 
@@ -34,7 +34,7 @@
   // Les astuces possibles, dans l'ordre : la première pas encore vue 3 fois est montrée.
   const wanted = $derived.by((): HintId[] => {
     if (editor.templateMode || editor.cropping || editor.editingText || editor.showWelcome || editor.printing) return [];
-    if (selectedTable(editor.page, editor.selection)) return ["table-cell"];
+    if (activeTable(editor.page, editor.selection, editor.focusedMember, editor.inside)) return ["table-cell"];
     // Première séance, à la place de la visite : la barre à la première sélection, l'ajout au premier tiroir ; en
     // dernier, quand rien n'est choisi, où retrouver la visite.
     const first = tour.firstSession;

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { barCell, borderSegments, clearTextCell, inTableGroup, isPlacedCell, isTableCell, nextCell, pasteCells, remapTables, resizeTable, selectedTable, tableOf } from "./table";
+import { barCell, borderSegments, cellRange, cellRangeIds, clearTextCell, equalSizes, inTableGroup, insertAt, isPlacedCell, isRect, isTableCell, lineCells, moveSeparator, nextCell, pasteCells, remapTables, removalCells, resizeTable, selectedTable, tableOf, withSizes } from "./table";
 import type { Element, GridCell, Page, TableProps } from "./types";
 
 const frame = { x_mm: 0, y_mm: 0, w_mm: 20, h_mm: 10, rotation_deg: 0 };
@@ -161,4 +161,68 @@ test("barCell shows the table bar for a cell clicked inside the entered table", 
   expect(barCell(p, ["d"], null, [])).toBeNull();
   expect(barCell(p, ["t"], null, ["g"])).toBeNull();
   expect(barCell(p, ["c", "d"], null, ["g"])).toBeNull();
+});
+
+// 3 × 3, avec « e » fusionnée sur deux colonnes de la ligne du milieu :
+//  a b c
+//  e e f
+//  g h i
+const grid3: TableProps = {
+  cols: [1, 1, 1],
+  rows: [1, 1, 1],
+  cells: [cell("a", 0, 0), cell("b", 1, 0), cell("c", 2, 0), cell("e", 0, 1, 2, 1), cell("f", 2, 1), cell("g", 0, 2), cell("h", 1, 2), cell("i", 2, 2)],
+  border: null,
+};
+
+test("cellRangeIds closes the rectangle over merged cells, the first cell first", () => {
+  expect(cellRangeIds(grid3, "b", "c")).toEqual(["b", "c"]);
+  // De « b » à « h » : la case fusionnée « e » dépasse à gauche, le rectangle s'élargit.
+  expect(cellRangeIds(grid3, "h", "b")).toEqual(["h", "a", "b", "e", "g"]);
+  expect(isRect(grid3, ["a", "b", "e", "g", "h"])).toBe(true);
+  expect(isRect(grid3, ["b", "h"])).toBe(false);
+});
+
+test("lineCells takes a whole column or row", () => {
+  expect(lineCells(grid3, "col", 2)).toEqual(["c", "f", "i"]);
+  expect(lineCells(grid3, "col", 1)).toEqual(["a", "b", "e", "g", "h"]);
+  expect(lineCells(grid3, "row", 1)).toEqual(["e", "f"]);
+});
+
+test("cellRange is the table of a choice of several cells only", () => {
+  const els: Element[] = [..."abc".split("").map((id) => ({ id, frame, locked: false, zone: false, group: "g", kind: { type: "Text", content: { paragraphs: [] }, style: { font: "Andika", size_pt: 14, color: "#222222", align: "Left" }, prompt: null } }) as Element)];
+  const t: Element = { id: "t", frame, locked: false, zone: false, group: "g", kind: { type: "Table", cols: [1, 1, 1], rows: [1], cells: [cell("a", 0, 0), cell("b", 1, 0), cell("c", 2, 0)], border: null } };
+  const page = { elements: [...els, t] } as unknown as Page;
+  expect(cellRange(page, ["a", "b"])?.id).toBe("t");
+  expect(cellRange(page, ["a"])).toBeUndefined();
+  expect(cellRange(page, ["a", "t"])).toBeUndefined();
+});
+
+test("moveSeparator trades size between the two neighbours only, never under 5 mm", () => {
+  expect(moveSeparator([1, 1, 1], 90, 1, 10)).toEqual([40, 20, 30]);
+  expect(moveSeparator([1, 1, 1], 90, 2, -100)).toEqual([30, 5, 55]);
+  expect(moveSeparator([1, 1, 1], 90, 1, 100)).toEqual([55, 5, 30]);
+  // Une colonne déjà plus étroite que 5 mm ne rétrécit plus, mais peut s'élargir.
+  expect(moveSeparator([2, 88], 90, 1, -1)).toEqual([2, 88]);
+  expect(moveSeparator([2, 88], 90, 1, 3)).toEqual([5, 85]);
+});
+
+test("withSizes replaces the cells along new column sizes", () => {
+  const text = (id: string): Element => ({ id, frame, locked: false, zone: false, group: "g", kind: { type: "Text", content: { paragraphs: [] }, style: { font: "Andika", size_pt: 14, color: "#222222", align: "Left" }, prompt: null } });
+  const t: Element = { id: "t", frame: { ...frame, w_mm: 30 }, locked: false, zone: false, group: "g", kind: { type: "Table", cols: [1, 1], rows: [1], cells: [cell("a", 0, 0), cell("b", 1, 0)], border: null } };
+  const page = withSizes({ elements: [text("a"), text("b"), t] } as unknown as Page, "t", { cols: [10, 20] });
+  expect(page.elements.find((e) => e.id === "b")!.frame).toMatchObject({ x_mm: 10, w_mm: 20 });
+  expect(equalSizes([10, 20])).toBe(false);
+  expect(equalSizes([15, 15.0001])).toBe(true);
+});
+
+test("insertAt and removalCells find a cell on a separation", () => {
+  expect(insertAt(grid3, "col", 0)).toEqual({ cell: "a", after: false });
+  expect(insertAt(grid3, "col", 3)).toEqual({ cell: "c", after: true });
+  expect(insertAt(grid3, "row", 2)).toEqual({ cell: "e", after: true });
+  // « Ligne au-dessus » : la nouvelle ligne copie celle qu'on a choisie, pas celle d'au-dessus.
+  expect(insertAt(grid3, "row", 2, true)).toEqual({ cell: "g", after: false });
+  const covered: TableProps = { cols: [1, 1], rows: [1], cells: [cell("x", 0, 0, 2, 1)], border: null };
+  expect(insertAt(covered, "col", 1)).toBeNull();
+  expect(removalCells(grid3, "row", 0, 2)).toEqual(["e", "a"]);
+  expect(removalCells(grid3, "col", 1, 3)).toEqual(["c", "b"]);
 });

@@ -155,3 +155,141 @@ export function resizeTable(page: Page, tableId: string, frame: Frame): Page {
     }),
   };
 }
+
+/** Rectangle de la grille, colonnes `c0` à `c1` exclue, lignes `r0` à `r1` exclue. */
+export interface CellRect {
+  c0: number;
+  r0: number;
+  c1: number;
+  r1: number;
+}
+
+const touches = (c: GridCell, r: CellRect) => c.col < r.c1 && c.col + c.col_span > r.c0 && c.row < r.r1 && c.row + c.row_span > r.r0;
+const within = (c: GridCell, r: CellRect) => c.col >= r.c0 && c.col + c.col_span <= r.c1 && c.row >= r.r0 && c.row + c.row_span <= r.r1;
+
+/** Plus petit rectangle qui contient les cases `ids` sans couper une case fusionnée. */
+export function cellRect(t: TableProps, ids: string[]): CellRect | null {
+  const chosen = t.cells.filter((c) => ids.includes(c.element_id));
+  if (!chosen.length) return null;
+  const r = {
+    c0: Math.min(...chosen.map((c) => c.col)),
+    r0: Math.min(...chosen.map((c) => c.row)),
+    c1: Math.max(...chosen.map((c) => c.col + c.col_span)),
+    r1: Math.max(...chosen.map((c) => c.row + c.row_span)),
+  };
+  for (let grown = true; grown; ) {
+    grown = false;
+    for (const c of t.cells) {
+      if (!touches(c, r) || within(c, r)) continue;
+      r.c0 = Math.min(r.c0, c.col);
+      r.r0 = Math.min(r.r0, c.row);
+      r.c1 = Math.max(r.c1, c.col + c.col_span);
+      r.r1 = Math.max(r.r1, c.row + c.row_span);
+      grown = true;
+    }
+  }
+  return r;
+}
+
+/** Cases du rectangle, dans l'ordre de lecture. */
+export function cellsIn(t: TableProps, r: CellRect): string[] {
+  return t.cells
+    .filter((c) => within(c, r))
+    .sort((a, b) => a.row - b.row || a.col - b.col)
+    .map((c) => c.element_id);
+}
+
+/** Cases choisies en glissant de `a` à `b` : le rectangle qui les contient ; `a` en premier (celle dont la barre
+ *  montre les réglages). */
+export function cellRangeIds(t: TableProps, a: string, b: string): string[] {
+  const r = cellRect(t, [a, b]);
+  return r ? [a, ...cellsIn(t, r).filter((id) => id !== a)] : [a];
+}
+
+/** Toute une colonne (ou une ligne) du tableau, cases fusionnées qui la touchent comprises. */
+export function lineCells(t: TableProps, axis: "col" | "row", i: number): string[] {
+  const r = cellRect(t, t.cells.filter((c) => (axis === "col" ? c.col <= i && i < c.col + c.col_span : c.row <= i && i < c.row + c.row_span)).map((c) => c.element_id));
+  return r ? cellsIn(t, r) : [];
+}
+
+/** Le tableau dont plusieurs cases (et rien d'autre) sont choisies. */
+export function cellRange(page: Page, selection: string[]): Element | undefined {
+  if (selection.length < 2) return undefined;
+  const t = tableOf(page, selection[0]);
+  if (t?.kind.type !== "Table" || t.id === selection[0]) return undefined;
+  const cells = new Set(t.kind.cells.map((c) => c.element_id));
+  return selection.every((id) => cells.has(id)) ? t : undefined;
+}
+
+/** Les cases choisies forment exactement un rectangle (on peut les fusionner). */
+export function isRect(t: TableProps, ids: string[]): boolean {
+  const r = cellRect(t, ids);
+  return !!r && cellsIn(t, r).length === ids.length;
+}
+
+/** Plus petite colonne ou ligne qu'on obtient en glissant un trait (mm). */
+export const MIN_LINE_MM = 5;
+
+/** Tailles (mm) après avoir glissé de `delta` mm le trait `k` (entre `k - 1` et `k`) : seules ses deux voisines
+ *  changent, le tableau garde sa taille. Aucune ne passe sous `MIN_LINE_MM` (ni sous sa taille, si elle était déjà plus
+ *  petite). */
+export function moveSeparator(sizes: number[], len: number, k: number, delta: number): number[] {
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const mm = sizes.map((s) => (len * s) / total);
+  const [a, b] = [mm[k - 1], mm[k]];
+  const d = Math.max(Math.min(a, MIN_LINE_MM) - a, Math.min(b - Math.min(b, MIN_LINE_MM), delta));
+  mm[k - 1] = a + d;
+  mm[k] = b - d;
+  return mm;
+}
+
+/** Le tableau `tableId` avec ces tailles de colonnes et de lignes, ses cases replacées. */
+export function withSizes(page: Page, tableId: string, sizes: { cols?: number[]; rows?: number[] }): Page {
+  const t = page.elements.find((e) => e.id === tableId);
+  if (t?.kind.type !== "Table") return page;
+  const kind = { ...t.kind, ...sizes };
+  const next = { ...page, elements: page.elements.map((e) => (e.id === tableId ? { ...e, kind } : e)) };
+  return resizeTable(next, tableId, t.frame);
+}
+
+/** Les tailles sont déjà égales (à un centième près). */
+export const equalSizes = (sizes: number[]) => sizes.every((s) => Math.abs(s - sizes[0]) <= sizes[0] / 100);
+
+/** Case à partir de laquelle insérer une colonne (ou une ligne) au trait `k` (0 : avant la première) : une case qui
+ *  finit sur ce trait (on insère après), sinon une qui y commence (avant) ; `before` : d'abord une qui y commence. La
+ *  nouvelle prend la taille de la colonne de cette case. Rien si des cases fusionnées couvrent le trait partout. */
+export function insertAt(t: TableProps, axis: "col" | "row", k: number, before = false): { cell: string; after: boolean } | null {
+  const pos = (c: GridCell) => (axis === "col" ? c.col : c.row);
+  const span = (c: GridCell) => (axis === "col" ? c.col_span : c.row_span);
+  const end = t.cells.find((c) => pos(c) + span(c) === k);
+  const start = t.cells.find((c) => pos(c) === k);
+  const [first, second] = before ? [start, end] : [end, start];
+  const pick = first ?? second;
+  return pick ? { cell: pick.element_id, after: pick === end } : null;
+}
+
+/** Pour retirer les colonnes (ou lignes) `from` à `to` exclue : une case qui commence sur chacune, de la dernière à la
+ *  première (retirer une ligne ne décale pas celles du dessus). Une colonne que des cases fusionnées couvrent partout
+ *  n'a pas de case : elle reste. */
+export function removalCells(t: TableProps, axis: "col" | "row", from: number, to: number): string[] {
+  const out: string[] = [];
+  for (let i = to - 1; i >= from; i--) {
+    const c = t.cells.find((c) => (axis === "col" ? c.col : c.row) === i);
+    if (c) out.push(c.element_id);
+  }
+  return out;
+}
+
+/** Place des poignées de ligne et de colonne, au-dessus et à gauche d'un tableau (px à l'écran). */
+export const TABLE_HANDLES_PX = 24;
+
+/** Le tableau dont les poignées s'affichent : sélectionné en entier, ou celui où l'on est entré (une case ou
+ *  plusieurs). */
+export function activeTable(page: Page, selection: string[], focusedMember: string | null, inside: string[]): Element | undefined {
+  const whole = selectedTable(page, selection);
+  if (whole) return whole;
+  const range = cellRange(page, selection);
+  if (range) return range;
+  const one = barCell(page, selection, focusedMember, inside);
+  return one ? tableOf(page, one) : undefined;
+}

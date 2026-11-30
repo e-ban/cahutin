@@ -26,6 +26,15 @@ import Scaling from "@lucide/svelte/icons/scaling";
 import SendToBack from "@lucide/svelte/icons/send-to-back";
 import Spline from "@lucide/svelte/icons/spline";
 import TableCellsSplit from "@lucide/svelte/icons/table-cells-split";
+import TableCellsMerge from "@lucide/svelte/icons/table-cells-merge";
+import Columns3 from "@lucide/svelte/icons/columns-3";
+import Rows3 from "@lucide/svelte/icons/rows-3";
+import ArrowUpToLine from "@lucide/svelte/icons/arrow-up-to-line";
+import ArrowDownToLine from "@lucide/svelte/icons/arrow-down-to-line";
+import ArrowLeftToLine from "@lucide/svelte/icons/arrow-left-to-line";
+import ArrowRightToLine from "@lucide/svelte/icons/arrow-right-to-line";
+import ArrowDown from "@lucide/svelte/icons/arrow-down";
+import AlignVerticalDistributeCenter from "@lucide/svelte/icons/align-vertical-distribute-center";
 import Ungroup from "@lucide/svelte/icons/ungroup";
 import Check from "@lucide/svelte/icons/check";
 import ChevronDown from "@lucide/svelte/icons/chevron-down";
@@ -220,6 +229,16 @@ export const ICONS = {
   bringFront: BringToFront,
   sendBack: SendToBack,
   cellSplit: TableCellsSplit,
+  cellMerge: TableCellsMerge,
+  cols: Columns3,
+  rows: Rows3,
+  equalCols: AlignHorizontalDistributeCenter,
+  equalRows: AlignVerticalDistributeCenter,
+  rowAbove: ArrowUpToLine,
+  rowBelow: ArrowDownToLine,
+  colLeft: ArrowLeftToLine,
+  colRight: ArrowRightToLine,
+  arrowDown: ArrowDown,
   zoomOut: ZoomOut,
   eye: Eye,
   eyeOff: EyeOff,

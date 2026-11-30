@@ -19,9 +19,10 @@ export function activeTip(): Editor | null {
   return e && editor.editingText === e.id ? textEditing.current : null;
 }
 
+/** Le texte sélectionné, ou toutes les cases texte choisies d'un tableau. */
 function updateText(fn: (t: TextProps) => TextProps) {
-  const e = editor.selected;
-  if (e) editor.updateElement(e.id, (el: Element) => (el.kind.type === "Text" ? { ...el, kind: { type: "Text", ...fn(el.kind) } } : el));
+  const ids = editor.targets;
+  if (ids.length) editor.updateElements(ids, (el: Element) => (el.kind.type === "Text" ? { ...el, kind: { type: "Text", ...fn(el.kind) } } : el));
 }
 
 function setStyle(patch: Partial<TextStyle>) {
@@ -104,8 +105,8 @@ export function toggleList() {
   }
   const e = editor.selected;
   if (e?.kind.type !== "Text") return;
-  const next = toggledBullets(e.kind);
-  if (next) updateText(() => next);
+  // Chaque case choisie d'un tableau garde son texte : les puces se mettent ou s'enlèvent dans chacune.
+  updateText((t) => toggledBullets(t) ?? t);
 }
 
 /** Le bouton « Puces » est enfoncé : les paragraphes visés pendant l'écriture, sinon ceux du bloc, ont tous une puce. */

@@ -19,6 +19,8 @@
   import PageView from "./components/PageView.svelte";
   import CellBar from "./components/CellBar.svelte";
   import TableBar from "./components/TableBar.svelte";
+  import TableCellDrag from "./components/TableCellDrag.svelte";
+  import TableHandles from "./components/TableHandles.svelte";
   import GridDragMerge from "./components/GridDragMerge.svelte";
   import TemplateBanner from "./components/layout/TemplateBanner.svelte";
   import ClassBanner from "./components/layout/ClassBanner.svelte";
@@ -71,6 +73,7 @@
   import { addPhotoAt } from "./lib/editActions";
   import { dropFiles, guardWindowDrop, handlePasteEvent } from "./lib/incoming";
   import { blockBelow, expandSelection, groupOf, pathOf } from "./lib/groups";
+  import { isTableCell, tableOf } from "./lib/table";
   import { pictoElement, pictos } from "./lib/pictos.svelte";
   import { endNudge, handleKeyUp, handleShortcut, handleWheelPages, handleWheelZoom } from "./lib/shortcuts";
   import { roundedFrame } from "./lib/crop";
@@ -322,6 +325,16 @@
     }
     if (editor.focusedMember === id) return;
     editor.focusedMember = null;
+    // Un tableau est un seul objet, pas un groupe : un clic dans une case la choisit directement (avec Ctrl ou Maj,
+    // en plus des autres cases du même tableau).
+    const table = tableOf(editor.page, id);
+    if (table?.group && table.id !== id) {
+      const sameTable = editor.insideGroup[0] === table.group && editor.selection.every((s) => isTableCell(editor.page, s) && tableOf(editor.page, s)?.id === table.id);
+      editor.insideGroup = [table.group];
+      if (add && sameTable) editor.selection = editor.selection.includes(id) ? editor.selection.filter((s) => s !== id) : [...editor.selection, id];
+      else editor.selection = [id];
+      return;
+    }
     // Dans le groupe où l'on est entré, un clic prend un de ses blocs ; hors de lui, on en sort.
     const el = editor.page.elements.find((e) => e.id === id);
     if (!el || !editor.insideGroup.every((g, i) => pathOf(el)[i] === g)) editor.insideGroup = [];
@@ -446,6 +459,8 @@
     <BoxSelect {pageEl} {stageEl} zoom={editor.effectiveZoom} />
     <CellBar {pageEl} {stageEl} />
   <TableBar {pageEl} {stageEl} />
+    <TableHandles {pageEl} {stageEl} />
+    <TableCellDrag {pageEl} />
     <GridDragMerge {pageEl} />
     {#if contextTarget}<ContextMenu target={contextTarget} onclose={() => (contextTarget = null)} onselect={(id) => select(id, false)} />{/if}
   </main>

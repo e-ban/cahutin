@@ -6,7 +6,6 @@ use ts_rs::TS;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TableError {
-    UnknownTable,
     UnknownCell,
     NotRectangular,
     NotSpanned,
@@ -21,7 +20,6 @@ pub const MAX_LINES: u8 = 50;
 impl TableError {
     pub fn message_fr(&self) -> &'static str {
         match self {
-            TableError::UnknownTable => "Ce tableau n'existe pas sur la page.",
             TableError::UnknownCell => "Cette case n'appartient à aucun tableau.",
             TableError::NotRectangular => {
                 "Impossible de fusionner : le résultat ne serait pas un rectangle. Scindez d'abord les cases fusionnées qui dépassent."
@@ -486,49 +484,6 @@ pub fn border_segments(t: &TableProps, f: &Frame) -> Vec<[f64; 4]> {
     out
 }
 
-/// Épaisseur du cadre d'un trait issu d'un tableau dissocié (zone de clic).
-const LINE_FRAME_MM: f64 = 2.0;
-
-/// Dissocie le tableau : les cases restent à leur place et les traits deviennent des formes « trait »,
-/// groupées avec elles à la place de l'élément `Table`.
-pub fn dissolve(page: &mut Page, table: &str) -> Result<(), TableError> {
-    let i = page.elements.iter().position(|e| e.id == table && matches!(e.kind, ElementKind::Table(_))).ok_or(TableError::UnknownTable)?;
-    if page.elements[i].locked {
-        return Err(TableError::Locked);
-    }
-    let t = page.elements.remove(i);
-    let ElementKind::Table(props) = &t.kind else { unreachable!() };
-    let lines: Vec<Element> = match &props.border {
-        None => Vec::new(),
-        Some(stroke) => border_segments(props, &t.frame)
-            .into_iter()
-            .map(|[x1, y1, x2, y2]| {
-                let len = (x2 - x1).hypot(y2 - y1);
-                let (cx, cy) = ((x1 + x2) / 2.0, (y1 + y2) / 2.0);
-                Element {
-                    id: new_id(),
-                    frame: Frame {
-                        x_mm: cx - len / 2.0,
-                        y_mm: cy - LINE_FRAME_MM / 2.0,
-                        w_mm: len,
-                        h_mm: LINE_FRAME_MM,
-                        rotation_deg: if x1 == x2 { 90.0 } else { 0.0 },
-                    },
-                    locked: false,
-                    zone: false,
-                    group: t.group.clone(),
-                    kind: ElementKind::Shape(ShapeProps { shape: ShapeKind::Line, fill: None, stroke: Some(stroke.clone()), corner_radius_mm: 0.0, path: None, graphisme: None, ends: None, points: None, curve: false, closed: false, attach: None, tail: None }),
-                    subgroups: Vec::new(),
-                    flip_h: false, flip_v: false,
-                }
-            })
-            .collect(),
-    };
-    page.elements.splice(i..i, lines);
-    crate::groups::dissolve_small_groups(page);
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -778,7 +733,6 @@ mod tests {
         assert_eq!(remove_col(&mut p, &c0), Err(TableError::Locked));
         assert_eq!(merge(&mut p, &c0, &c1), Err(TableError::Locked));
         assert_eq!(set_cell_content(&mut p, &c0, CellContent::Photo), Err(TableError::Locked));
-        assert_eq!(dissolve(&mut p, &t), Err(TableError::Locked));
         assert_eq!(props(&p, &t).cells.len(), 4);
     }
 
@@ -843,30 +797,5 @@ mod tests {
         let segs = border_segments(&props(&p, &t), &f);
         assert!(segs.contains(&[10.0, 5.0, 10.0, 10.0]));
         assert!(!segs.iter().any(|s| s[0] == 10.0 && s[2] == 10.0 && s[1] == 0.0));
-    }
-
-    #[test]
-    fn dissolve_turns_borders_into_lines() {
-        let (mut p, t) = table(2, 2);
-        dissolve(&mut p, &t).unwrap();
-        assert!(!p.elements.iter().any(|e| matches!(e.kind, ElementKind::Table(_))));
-        let lines: Vec<&Element> = p.elements.iter().filter(|e| matches!(&e.kind, ElementKind::Shape(s) if s.shape == ShapeKind::Line)).collect();
-        assert_eq!(lines.len(), 6);
-        let group = p.elements[0].group.clone();
-        assert!(group.is_some() && p.elements.iter().all(|e| e.group == group));
-        // La séparation verticale, tournée d'un quart de tour autour de son milieu.
-        let v = lines.iter().find(|e| e.frame.rotation_deg == 90.0 && close(e.frame.x_mm + e.frame.w_mm / 2.0, 105.0)).unwrap();
-        assert!(close(v.frame.w_mm, 90.0) && close(v.frame.y_mm + v.frame.h_mm / 2.0, 148.5));
-        assert_eq!(dissolve(&mut p, &t), Err(TableError::UnknownTable));
-    }
-
-    #[test]
-    fn dissolve_without_border_keeps_only_cells() {
-        let (mut p, t) = table(2, 1);
-        if let ElementKind::Table(tp) = &mut p.elements[2].kind {
-            tp.border = None;
-        }
-        dissolve(&mut p, &t).unwrap();
-        assert_eq!(p.elements.len(), 2);
     }
 }

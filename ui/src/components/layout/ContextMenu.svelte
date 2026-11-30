@@ -17,6 +17,7 @@
   import { bringSelection, canBringSelection, copySelection, cutSelection, deleteSelection, duplicateSelection, groupSelection, toggleLockSelection, ungroupSelection } from "../../lib/editActions";
   import { shapeElement, textElement } from "../../lib/factory";
   import { pasteFromMenu } from "../../lib/incoming";
+  import { inTableGroup } from "../../lib/table";
   import { fr } from "../../lib/i18n/fr";
   import Icon from "../Icon.svelte";
   import type { IconName } from "../../lib/icons";
@@ -65,7 +66,7 @@
     <button role="menuitem" onclick={() => run(copySelection)}><span class="ico"><Icon name="copy" /></span><span>{fr.copy}</span><kbd>Ctrl+C</kbd></button>
     <button role="menuitem" onclick={() => run(pasteFromMenu)}><span class="ico"><Icon name="clipboard" /></span><span>{fr.paste}</span><kbd>Ctrl+V</kbd></button>
     <button role="menuitem" onclick={() => run(duplicateSelection)}><span class="ico"><Icon name="duplicate" /></span><span>{fr.duplicate}</span><kbd>Ctrl+D</kbd></button>
-    {#if editor.selection.length > 1 || element.group}
+    {#if (editor.selection.length > 1 || element.group) && !inTableGroup(editor.page, element.id)}
       <hr />
       {#if element.group}
         <button role="menuitem" onclick={() => run(ungroupSelection)}><span class="ico"><Icon name="ungroup" /></span><span>{fr.ungroup}</span><kbd>Ctrl+Maj+G</kbd></button>

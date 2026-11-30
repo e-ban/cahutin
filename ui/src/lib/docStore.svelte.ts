@@ -8,6 +8,7 @@ import { pagesUsing, usedAssetIds, withoutAsset, type LibraryPhoto } from "./pho
 import { readRecents, type Recent } from "./recents";
 import { readPref, writePref } from "./prefs";
 import { followDoc } from "./connectors";
+import { cellRange } from "./table";
 import type { AssetMeta, Document, Element, Frame, Page } from "./types";
 
 export type Zoom = number | "fit";
@@ -196,8 +197,20 @@ class Editor {
     return sel.length && sel.every(inIt) ? this.insideGroup : [];
   }
 
+  /** L'élément choisi seul ; pour plusieurs cases d'un même tableau, la première (ses réglages s'affichent et
+   *  s'appliquent à toutes, voir `targets`). */
   get selected(): Element | undefined {
-    return this.selection.length === 1 ? this.page.elements.find((e) => e.id === this.selection[0]) : undefined;
+    return this.selection.length === 1 || this.cellRange ? this.page.elements.find((e) => e.id === this.selection[0]) : undefined;
+  }
+
+  /** Le tableau dont plusieurs cases (et rien d'autre) sont choisies. */
+  get cellRange(): Element | undefined {
+    return cellRange(this.page, this.selection);
+  }
+
+  /** Ce que modifient les réglages d'un élément : lui, ou toutes les cases choisies d'un tableau. */
+  get targets(): string[] {
+    return this.cellRange ? this.selection : this.selected ? [this.selected.id] : [];
   }
 
   #sync() {
@@ -477,7 +490,11 @@ class Editor {
   }
 
   updateElement(id: string, fn: (e: Element) => Element) {
-    this.updatePage((p) => ({ ...p, elements: p.elements.map((e) => (e.id === id ? fn(e) : e)) }));
+    this.updateElements([id], fn);
+  }
+
+  updateElements(ids: string[], fn: (e: Element) => Element) {
+    this.updatePage((p) => ({ ...p, elements: p.elements.map((e) => (ids.includes(e.id) ? fn(e) : e)) }));
   }
 }
 

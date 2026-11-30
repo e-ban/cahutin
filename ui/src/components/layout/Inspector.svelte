@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { isPlacedCell } from "../../lib/table";
+  import { inTableGroup, isPlacedCell } from "../../lib/table";
   import AlignIcon from "../AlignIcon.svelte";
   import VAlignIcon from "../VAlignIcon.svelte";
   import ColorPicker from "../ColorPicker.svelte";
@@ -191,7 +191,7 @@
     </Section>
     <Section id="arrange" title={fr.sectionArrange} open={false}>{@render turnAndOrder(groupLocked, true)}</Section>
     <div class="actions">
-      <button onclick={ungroupSelection}><Icon name="ungroup" /> {fr.ungroup}</button>
+      {#if !inTableGroup(editor.page, editor.selection[0] ?? "")}<button onclick={ungroupSelection}><Icon name="ungroup" /> {fr.ungroup}</button>{/if}
       <!-- Même règle que la barre : tout le groupe verrouillé, on le déverrouille. -->
       <button onclick={toggleLockSelection}>{#if selectionLocked()}<Icon name="unlock" /> {fr.unlock}{:else}<Icon name="lock" /> {fr.lock}{/if}</button>
       <button onclick={deleteSelection}><Icon name="trash" /> {fr.delete}</button>

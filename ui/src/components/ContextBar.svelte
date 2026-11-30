@@ -12,6 +12,7 @@
   import FontSizeField from "./FontSizeField.svelte";
   import { alignFrames, distributeFrames, pageArea, type AlignMode } from "../lib/align";
   import { otherBoxes, placeContextBar, selectionBox } from "../lib/contextBar";
+  import { barStack } from "../lib/barStack.svelte";
   import { writeInSelection } from "../lib/shortcuts";
   import { textToWrite } from "../lib/typeToWrite";
   import { editor } from "../lib/docStore.svelte";
@@ -93,7 +94,8 @@
   /** Le texte où écrire dans le groupe choisi (une bulle), s'il n'y en a qu'un. */
   const groupText = $derived(isGroup ? textToWrite(editor.page, editor.selection) : null);
   const selected = $derived(editor.selected);
-  const many = $derived(editor.selection.length > 1);
+  // Plusieurs cases d'un même tableau se règlent comme une seule (la première) : texte, fond, police.
+  const many = $derived(editor.selection.length > 1 && !editor.cellRange);
   // Que des traits ou des flèches (un ou plusieurs) : leurs terminaisons se règlent ensemble, avec celles du premier.
   const lineEls = $derived(editor.selection.map((id) => editor.page.elements.find((e) => e.id === id)));
   const lineEndsNow = $derived(lineEls.length > 0 && lineEls.every((e) => isLineTarget(e)) && lineEls[0]?.kind.type === "Shape" ? endsOf(lineEls[0].kind) : null);
@@ -142,7 +144,7 @@
     const e = selected;
     const handles = many
       ? !editor.selection.some(inGrid) && !isLockedSelection(editor.page, editor.selection, editor.inside)
-      : !!e && !e.locked && !inGrid(e.id) && editor.editingText !== e.id;
+      : !!e && !e.locked && !inGrid(e.id) && !isTableCell(editor.page, e.id) && editor.editingText !== e.id;
     const pad = handles && !many && e ? handlePadding(mmToPx(e.frame.h_mm, editor.effectiveZoom), settings.bigHandles) : 0;
     pos = placeContextBar(
       box,
@@ -154,11 +156,14 @@
       otherBoxes(pageEl, editor.selection),
       // Dessous : les poignées, et pour un texte l'avis « trop long » qui s'affiche sous lui.
       8 + (handles ? pad : 0) + (e?.kind.type === "Text" ? TEXT_NOTICE_GAP : 0),
+      // Jamais sur la barre du tableau ; si possible, pas sur ses poignées.
+      barStack.tableBar ? [barStack.tableBar] : [],
+      barStack.tableHandles,
     );
   }
 
   $effect(() => {
-    void [editor.doc, editor.selection, editor.effectiveZoom, editor.drawer, editor.inspectorOpen, editor.editingText, visible, barEl, settings.compactToolbar, settings.moreMenu];
+    void [editor.doc, editor.selection, editor.effectiveZoom, editor.drawer, editor.inspectorOpen, editor.editingText, visible, barEl, settings.compactToolbar, settings.moreMenu, barStack.tableBar, barStack.tableHandles];
     reposition();
   });
 
@@ -520,6 +525,8 @@
         {#if !settings.moreMenu}
           <button title="Ctrl+Maj+G" onclick={ungroupSelection}><Icon name="ungroup" /><span class="lbl"> {fr.ungroup}</span></button>
         {/if}
+      {:else if table}
+        <!-- Un tableau est un seul objet : il ne se dissocie pas. -->
       {:else if isGroup}
         <button class="main" title="Ctrl+Maj+G" onclick={ungroupSelection}><Icon name="ungroup" /><span class="lbl"> {fr.ungroup}</span></button>
       {:else}
@@ -1135,7 +1142,7 @@
     white-space: nowrap;
     z-index: 3500; /* au-dessus des poignées Moveable (3000), sous les menus */
   }
-  /* Un menu ouvert passe devant la barre du tableau, posée sous la case. */
+  /* Un menu ouvert passe devant la barre du tableau, posée sous le tableau. */
   .ctx:has(:global(.pop)) {
     z-index: 3501;
   }

@@ -568,11 +568,6 @@ pub fn table_set_cell(page: Page, cell: String, content: table::CellContent) -> 
     table_op(page, |p| table::set_cell_content(p, &cell, content))
 }
 
-#[tauri::command]
-pub fn table_dissolve(page: Page, table: String) -> Result<Page, String> {
-    table_op(page, |p| table::dissolve(p, &table))
-}
-
 /// Exécutée hors du fil principal : la fenêtre reste réactive.
 #[tauri::command(async)]
 pub fn list_templates(state: State<'_, AppState>) -> Result<Vec<TemplateInfo>, String> {

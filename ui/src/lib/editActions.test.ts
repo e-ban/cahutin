@@ -424,3 +424,64 @@ test("groupTransformElements gives the frames applyGroupTransform commits", () =
     editor.undo();
   }
 });
+
+// Plusieurs cases d'un tableau choisies ensemble : réglées comme une seule, vidées sans quitter la grille.
+test("a choice of table cells is set and emptied together, and never leaves the table", async () => {
+  const { deleteSelection, duplicateSelection, groupSelection } = await import("./editActions");
+  const { updateTextStyle } = await import("./elementEdit");
+  const frame = { x_mm: 0, y_mm: 0, w_mm: 10, h_mm: 10, rotation_deg: 0 };
+  const cell = (id: string, text: string): Element => ({
+    id,
+    frame,
+    locked: false,
+    zone: false,
+    group: "g",
+    kind: { type: "Text", content: { paragraphs: [{ align: null, runs: [{ text, bold: false, italic: false, underline: false, color: null, font: null, size_pt: null }] }] }, style: { font: "Andika", size_pt: 14, color: "#222222", align: "Left" }, prompt: null },
+  });
+  const table: Element = {
+    id: "t",
+    frame: { ...frame, w_mm: 30 },
+    locked: false,
+    zone: false,
+    group: "g",
+    kind: { type: "Table", cols: [1, 1, 1], rows: [1], cells: ["a", "b", "c"].map((id, col) => ({ element_id: id, col, row: 0, col_span: 1, row_span: 1 })), border: null },
+  };
+  const doc = newDocument("t");
+  doc.pages[0].elements = [cell("a", "Lun"), cell("b", "Mar"), cell("c", "Mer"), table];
+  editor.reset(doc, null);
+  editor.insideGroup = ["g"];
+  editor.selection = ["a", "b"];
+  expect(editor.selected?.id).toBe("a");
+  updateTextStyle({ size_pt: 28 });
+  const size = (id: string) => {
+    const e = editor.page.elements.find((x) => x.id === id)!;
+    return e.kind.type === "Text" ? e.kind.style.size_pt : null;
+  };
+  expect([size("a"), size("b"), size("c")]).toEqual([28, 28, 14]);
+  const count = editor.page.elements.length;
+  duplicateSelection();
+  groupSelection();
+  expect(editor.page.elements.length).toBe(count);
+  expect(editor.page.elements.every((e) => e.group === "g")).toBe(true);
+  deleteSelection();
+  const blank = (id: string) => {
+    const e = editor.page.elements.find((x) => x.id === id)!;
+    return e.kind.type === "Text" && e.kind.content.paragraphs.length === 0;
+  };
+  expect([blank("a"), blank("b"), blank("c")]).toEqual([true, true, false]);
+  expect(editor.page.elements.length).toBe(count);
+});
+
+test("a table is one object: ungrouping leaves it whole", async () => {
+  const { ungroupSelection } = await import("./editActions");
+  const frame = { x_mm: 0, y_mm: 0, w_mm: 10, h_mm: 10, rotation_deg: 0 };
+  const cell: Element = { id: "a", frame, locked: false, zone: false, group: "g", kind: { type: "Text", content: { paragraphs: [] }, style: { font: "Andika", size_pt: 14, color: "#222222", align: "Left" }, prompt: null } };
+  const table: Element = { id: "t", frame, locked: false, zone: false, group: "g", kind: { type: "Table", cols: [1], rows: [1], cells: [{ element_id: "a", col: 0, row: 0, col_span: 1, row_span: 1 }], border: null } };
+  const doc = newDocument("t");
+  doc.pages[0].elements = [cell, table];
+  editor.reset(doc, null);
+  editor.selection = ["a", "t"];
+  ungroupSelection();
+  expect(editor.page.elements.map((e) => [e.id, e.group])).toEqual([["a", "g"], ["t", "g"]]);
+  expect(editor.canUndo).toBe(false);
+});

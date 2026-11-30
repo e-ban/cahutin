@@ -92,7 +92,6 @@ export const tableRemoveCol = (page: Page, cell: string) => invoke<Page>("table_
 export const tableMerge = (page: Page, a: string, b: string) => invoke<Page>("table_merge", { page, a, b });
 export const tableSplit = (page: Page, cell: string) => invoke<Page>("table_split", { page, cell });
 export const tableSetCell = (page: Page, cell: string, content: CellContent) => invoke<Page>("table_set_cell", { page, cell, content });
-export const tableDissolve = (page: Page, table: string) => invoke<Page>("table_dissolve", { page, table });
 export const classDir = () => invoke<string>("class_dir");
 export const classList = () => invoke<ClassFileInfo[]>("class_list");
 export const classCreate = (name: string, year: string) => invoke<OpenedClass>("class_create", { name, year });

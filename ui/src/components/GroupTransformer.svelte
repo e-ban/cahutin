@@ -32,6 +32,8 @@
     const sel = editor.selection;
     if (sel.length < 2 || editor.cropping || editor.editingText) return null;
     if (sel.some(inGrid) || isLockedSelection(editor.page, sel, editor.inside)) return null;
+    // Des cases choisies dans un tableau restent à leur place : pas de poignées.
+    if (editor.cellRange) return null;
     return [...sel];
   });
 
@@ -198,7 +200,8 @@
         if (ev.isDouble || input.altKey) return;
         const id = document.elementsFromPoint(input.clientX, input.clientY).map((n) => n.closest<HTMLElement>(".element")).find((n) => n && pageEl?.contains(n))?.dataset.id ?? null;
         const add = input.shiftKey || input.ctrlKey || input.metaKey;
-        const pick = groupClick(id, ids ?? [], add);
+        // Un tableau choisi en entier : un clic dans une case (sans glisser) choisit cette case.
+        const pick = table && id && id !== table.id && !add ? id : groupClick(id, ids ?? [], add);
         if (pick !== undefined) onpick(pick, add);
       });
     return m;

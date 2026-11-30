@@ -5,22 +5,23 @@ import { endsOf, isLineTarget, normalizeEnds, withHitHeight } from "./lineEnds";
 import { fromPagePoints, fromShapePath, isPath, pagePoints, removePoint, toShapePath, type Pt } from "./linePath";
 import type { Element, HeadSize, LineEnd, LineEnds, PhotoProps, ShapeProps, TableProps, TextFrame, TextStyle } from "./types";
 
+/** L'élément sélectionné, ou toutes les cases choisies d'un tableau. */
 export function updateSelected(fn: (e: Element) => Element) {
-  const e = editor.selected;
-  if (e) editor.updateElement(e.id, fn);
+  const ids = editor.targets;
+  if (ids.length) editor.updateElements(ids, fn);
 }
 
 /** Curseur que l'on fait glisser : aperçu en direct, un seul pas d'annulation à `endPreview`. */
 export function previewSelected(fn: (e: Element) => Element) {
-  const sel = editor.selected;
-  if (sel) previewElement(sel.id, fn);
+  const ids = editor.targets;
+  if (ids.length) previewElements(ids, fn);
 }
 
-function previewElement(id: string, fn: (e: Element) => Element) {
+function previewElements(ids: string[], fn: (e: Element) => Element) {
   const doc = editor.doc;
   editor.preview({
     ...doc,
-    pages: doc.pages.map((p, i) => (i === editor.pageIndex ? { ...p, elements: p.elements.map((e) => (e.id === id ? fn(e) : e)) } : p)),
+    pages: doc.pages.map((p, i) => (i === editor.pageIndex ? { ...p, elements: p.elements.map((e) => (ids.includes(e.id) ? fn(e) : e)) } : p)),
   });
 }
 
@@ -58,7 +59,7 @@ const table = (patch: Partial<TableProps>) => (e: Element): Element => (e.kind.t
 
 /** Traits d'un tableau, sélectionné avec toutes ses cases. */
 export const updateTable = (id: string, patch: Partial<TableProps>) => editor.updateElement(id, table(patch));
-export const previewTable = (id: string, patch: Partial<TableProps>) => previewElement(id, table(patch));
+export const previewTable = (id: string, patch: Partial<TableProps>) => previewElements([id], table(patch));
 
 export const updatePhoto = (patch: Partial<PhotoProps>) => updateSelected(photo(patch));
 export const previewPhoto = (patch: Partial<PhotoProps>) => previewSelected(photo(patch));

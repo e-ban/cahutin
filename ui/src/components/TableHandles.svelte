@@ -53,10 +53,9 @@
     const r = el.getBoundingClientRect();
     geo = { stage: { left: s.left, top: s.top, width: s.width, height: s.height }, left: r.left - s.left, top: r.top - s.top, width: r.width, height: r.height, xs: edgesPx(grid.cols, r.width), ys: edgesPx(grid.rows, r.height) };
     const P = TABLE_HANDLES_PX;
-    const boxes = [
-      { left: r.left - P, top: r.top - P, width: r.width + P, height: P },
-      { left: r.left - P, top: r.top, width: P, height: r.height },
-    ];
+    // La bande au-dessus du tableau (poignée du coin, poignées de colonne, « + ») : la barre flottante l'évite si elle
+    // peut. Pas celle de gauche, qui court sur toute la hauteur et l'écarterait loin de la case choisie.
+    const boxes = [{ left: r.left - P, top: r.top - P, width: r.width + P, height: P }];
     if (JSON.stringify(boxes) !== JSON.stringify(barStack.tableHandles)) barStack.tableHandles = boxes;
   }
 

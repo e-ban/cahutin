@@ -231,8 +231,8 @@
     return ids.every((id) => editor.selection.includes(id));
   };
 
-  /** Les cases choisies ensemble (au moins deux, pas tout le tableau). */
-  const chosen = $derived(grid && editor.cellRange ? grid.cells.filter((c) => editor.selection.includes(c.element_id)) : []);
+  /** Les cases choisies (pas tout le tableau) : leur place entière est entourée, même autour d'un pictogramme. */
+  const chosen = $derived(grid && !selectedTable(editor.page, editor.selection) ? grid.cells.filter((c) => editor.selection.includes(c.element_id)) : []);
   const gesturing = $derived(!!drag || !!move?.moved);
 </script>
 
@@ -240,9 +240,9 @@
   {@const g = geo}
   <div class="clip" style:left="{g.stage.left}px" style:top="{g.stage.top}px" style:width="{g.stage.width}px" style:height="{g.stage.height}px">
     <div class="table" style:left="{g.left}px" style:top="{g.top}px" style:width="{g.width}px" style:height="{g.height}px">
-      <!-- Cases choisies ensemble : teintées, pour voir le rectangle d'un coup d'oeil. -->
+      <!-- Cases choisies : entourées ; plusieurs ensemble, teintées aussi, pour voir le rectangle d'un coup d'oeil. -->
       {#each chosen as c (c.element_id)}
-        <div class="chosen" style:left="{g.xs[c.col]}px" style:top="{g.ys[c.row]}px" style:width="{g.xs[c.col + c.col_span] - g.xs[c.col]}px" style:height="{g.ys[c.row + c.row_span] - g.ys[c.row]}px"></div>
+        <div class="chosen" class:many={chosen.length > 1} style:left="{g.xs[c.col]}px" style:top="{g.ys[c.row]}px" style:width="{g.xs[c.col + c.col_span] - g.xs[c.col]}px" style:height="{g.ys[c.row + c.row_span] - g.ys[c.row]}px"></div>
       {/each}
       <!-- Traits intérieurs : glisser pour changer la taille. -->
       {#if !move?.moved}
@@ -338,8 +338,10 @@
     pointer-events: none;
   }
   .chosen {
-    background: var(--accent);
-    opacity: 0.12;
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .chosen.many {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
   }
   /* Repère de la colonne (ligne) que le « + » ajoutera. */
   .guide {

@@ -293,3 +293,19 @@ export function activeTable(page: Page, selection: string[], focusedMember: stri
   const one = barCell(page, selection, focusedMember, inside);
   return one ? tableOf(page, one) : undefined;
 }
+
+/** La case de tableau dont la place (dans la grille) contient le point (mm de page), même là où son contenu ne va
+ *  pas : un pictogramme reste carré au milieu d'une case fusionnée, le reste de la case se clique aussi. Le tableau
+ *  du dessus d'abord ; rien pour un tableau verrouillé. */
+export function cellAt(page: Page, x_mm: number, y_mm: number): string | null {
+  for (const t of [...page.elements].reverse()) {
+    if (t.kind.type !== "Table" || t.locked) continue;
+    const f = t.frame;
+    if (x_mm < f.x_mm || y_mm < f.y_mm || x_mm > f.x_mm + f.w_mm || y_mm > f.y_mm + f.h_mm) continue;
+    const xs = edges(t.kind.cols, f.x_mm, f.w_mm);
+    const ys = edges(t.kind.rows, f.y_mm, f.h_mm);
+    const c = t.kind.cells.find((c) => xs[c.col] <= x_mm && x_mm <= xs[c.col + c.col_span] && ys[c.row] <= y_mm && y_mm <= ys[c.row + c.row_span]);
+    if (c) return c.element_id;
+  }
+  return null;
+}

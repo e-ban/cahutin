@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { barCell, borderSegments, cellRange, cellRangeIds, clearTextCell, equalSizes, inTableGroup, insertAt, isPlacedCell, isRect, isTableCell, lineCells, moveSeparator, nextCell, pasteCells, remapTables, removalCells, resizeTable, selectedTable, tableOf, withSizes } from "./table";
+import { barCell, borderSegments, cellAt, cellRange, cellRangeIds, clearTextCell, equalSizes, inTableGroup, insertAt, isPlacedCell, isRect, isTableCell, lineCells, moveSeparator, nextCell, pasteCells, remapTables, removalCells, resizeTable, selectedTable, tableOf, withSizes } from "./table";
 import type { Element, GridCell, Page, TableProps } from "./types";
 
 const frame = { x_mm: 0, y_mm: 0, w_mm: 20, h_mm: 10, rotation_deg: 0 };
@@ -225,4 +225,15 @@ test("insertAt and removalCells find a cell on a separation", () => {
   expect(insertAt(covered, "col", 1)).toBeNull();
   expect(removalCells(grid3, "row", 0, 2)).toEqual(["e", "a"]);
   expect(removalCells(grid3, "col", 1, 3)).toEqual(["c", "b"]);
+});
+
+test("cellAt finds the cell by its place in the grid, around a small picture too", () => {
+  const t: Element = { id: "t", frame: { x_mm: 10, y_mm: 10, w_mm: 30, h_mm: 20, rotation_deg: 0 }, locked: false, zone: false, group: "g", kind: { type: "Table", ...grid3 } };
+  const page = { elements: [t] } as unknown as Page;
+  // « e » est fusionnée sur les deux premières colonnes de la ligne du milieu (y de 16,67 à 23,33).
+  expect(cellAt(page, 11, 20)).toBe("e");
+  expect(cellAt(page, 25, 20)).toBe("e");
+  expect(cellAt(page, 35, 12)).toBe("c");
+  expect(cellAt(page, 5, 20)).toBeNull();
+  expect(cellAt({ elements: [{ ...t, locked: true }] } as unknown as Page, 25, 20)).toBeNull();
 });
